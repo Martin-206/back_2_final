@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Test E-commerce Backend</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#0b1220;color:#eaf0ff;margin:20px}
+    h1{margin:0 0 10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+    .card{background:#101a2f;border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:14px}
+    label{display:block;font-size:12px;color:#a8b3d6;margin-top:10px}
+    input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0f1730;color:#eaf0ff}
+    button{margin-top:10px;padding:10px 12px;border-radius:10px;border:0;background:#5bd6ff;color:#07101d;font-weight:700;cursor:pointer}
+    button.secondary{background:#263457;color:#eaf0ff}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    pre{white-space:pre-wrap;background:#0f1730;border:1px solid rgba(255,255,255,.10);padding:10px;border-radius:10px;min-height:140px}
+    small{color:#a8b3d6}
+  </style>
+</head>
+<body>
+  <h1>Front básico de prueba hecho 100% con ia</h1>
+  <small>Abierto desde el mismo server (http://localhost:8080) → cookies OK.</small>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Register</h3>
+      <label>first_name</label><input id="r_first" value="Martin" />
+      <label>last_name</label><input id="r_last" value="Contreras" />
+      <label>email</label><input id="r_email" value="martin@test.com" />
+      <label>age</label><input id="r_age" type="number" value="30" />
+      <label>password</label><input id="r_pass" type="password" value="123456" />
+      <button onclick="register()">Registrar</button>
+    </div>
+
+    <div class="card">
+      <h3>Login / Current / Logout</h3>
+      <label>email</label><input id="l_email" value="martin@test.com" />
+      <label>password</label><input id="l_pass" type="password" value="123456" />
+      <div class="row">
+        <button onclick="login()">Login</button>
+        <button class="secondary" onclick="current()">Current</button>
+        <button class="secondary" onclick="logout()">Logout</button>
+      </div>
+      <small>Tip: si cambiás role en Mongo, hacé login de nuevo.</small>
+    </div>
+
+    <div class="card">
+      <h3>Productos</h3>
+      <div class="row">
+        <button class="secondary" onclick="listProducts()">Listar</button>
+      </div>
+
+      <label>Crear producto (admin)</label>
+      <label>title</label><input id="p_title" value="Aceite 15W40" />
+      <label>code</label><input id="p_code" value="ACE-001" />
+      <label>price</label><input id="p_price" type="number" value="1000" />
+      <label>stock</label><input id="p_stock" type="number" value="10" />
+      <button onclick="createProduct()">Crear (admin)</button>
+
+      <label>Product ID (pid)</label>
+      <input id="pid" placeholder="se autocompleta al crear/listar" />
+    </div>
+
+    <div class="card">
+      <h3>Carrito</h3>
+      <div class="row">
+        <button onclick="createCart()">Crear carrito</button>
+        <button class="secondary" onclick="addToCart()">Agregar (user)</button>
+        <button class="secondary" onclick="purchase()">Purchase</button>
+      </div>
+
+      <label>Cart ID (cid)</label>
+      <input id="cid" placeholder="se completa al crear carrito" />
+      <small>Para add/purchase: necesitás estar logueado como user.</small>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h3>Salida</h3>
+      <pre id="out"></pre>
+    </div>
+  </div>
+
+<script>
+  const outEl = document.querySelector("#out");
+  const out = (x) => outEl.textContent = (typeof x === "string" ? x : JSON.stringify(x, null, 2));
+
+  async function api(path, method="GET", body=null){
+    const opt = {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: "include" // clave para cookie JWT
+    };
+    if(body) opt.body = JSON.stringify(body);
+
+    const r = await fetch(path, opt);
+    const txt = await r.text();
+    let data;
+    try { data = JSON.parse(txt); } catch { data = { raw: txt }; }
+
+    if(!r.ok) throw { status: r.status, data };
+    return data;
+  }
+async function register(){
+  try{
+    const body = {
+      first_name: r_first.value,
+      last_name: r_last.value,
+      email: r_email.value,
+      age: Number(r_age.value),
+      password: r_pass.value,
+      cart: null
+    };
+    out(await api("/api/sessions/register","POST",body));
+  }catch(e){ out(e); }
+}
+
+
+  async function login(){
+    try{
+      out(await api("/api/sessions/login","POST",{ email:l_email.value, password:l_pass.value }));
+    }catch(e){ out(e); }
+  }
+
+  async function current(){
+    try{
+      out(await api("/api/sessions/current"));
+    }catch(e){ out(e); }
+  }
+
+  async function logout(){
+    try{
+      out(await api("/api/sessions/logout","POST"));
+    }catch(e){ out(e); }
+  }
+
+  async function listProducts(){
+    try{
+      const data = await api("/api/products");
+      out(data);
+      if(data?.products?.[0]?._id) pid.value = data.products[0]._id;
+    }catch(e){ out(e); }
+  }
+
+  async function createProduct(){
+    try{
+      const body = {
+        title: p_title.value,
+        description: "Prueba",
+        code: p_code.value,
+        price: Number(p_price.value),
+        stock: Number(p_stock.value),
+        category: "general",
+        status: true
+      };
+      const data = await api("/api/products","POST",body);
+      out(data);
+      if(data?.product?._id) pid.value = data.product._id;
+    }catch(e){ out(e); }
+  }
+
+  async function createCart(){
+    try{
+      const data = await api("/api/carts","POST");
+      out(data);
+      if(data?.cart?._id) cid.value = data.cart._id;
+    }catch(e){ out(e); }
+  }
+
+  async function addToCart(){
+    try{
+      if(!cid.value || !pid.value) return out("Falta cid o pid");
+      out(await api(`/api/carts/${cid.value}/product/${pid.value}`,"POST"));
+    }catch(e){ out(e); }
+  }
+
+  async function purchase(){
+    try{
+      if(!cid.value) return out("Falta cid");
+      out(await api(`/api/carts/${cid.value}/purchase`,"POST"));
+    }catch(e){ out(e); }
+  }
+</script>
+</body>
+</html>

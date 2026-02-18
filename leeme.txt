@@ -1,0 +1,57 @@
+# Ecommerce Backend - Entrega 1
+
+Proyecto backend desarrollado con Node.js, Express y MongoDB.
+
+## Autenticación y Autorización
+-- Registro
+
+Crea usuario
+
+Encripta contraseña con bcrypt
+
+Crea automáticamente un carrito asociado
+
+-- Login
+
+Genera JWT
+
+Se guarda en cookie httpOnly
+
+Expira en 1 hora
+
+
+
+## Endpoints principales
+
+--sessions
+POST   /api/sessions/register
+POST   /api/sessions/login
+GET    /api/sessions/current
+POST   /api/sessions/logout
+POST   /api/sessions/forgot-password
+POST   /api/sessions/reset-password
+
+
+--productos
+GET    /api/products
+POST   /api/products        (admin)
+PUT    /api/products/:pid   (admin)
+DELETE /api/products/:pid   (admin)
+
+--carritos
+POST   /api/carts
+POST   /api/carts/:cid/product/:pid   (user)
+POST   /api/carts/:cid/purchase       (user)
+
+##Roles
+Crear producto	    -----admin
+Editar producto	    -----admin
+Eliminar producto	-----admin
+Agregar al carrito	-----user
+Comprar	            -----user
+
+## Front de prueba hecho totalmente con IA
+http://localhost:8080/ se puede ejecutar 
+
+Martín Contreras
+Entrega Final — Backend II
